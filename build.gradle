@@ -3,7 +3,7 @@ plugins {
     id 'java-gradle-plugin'
     id 'jacoco'
     id 'org.flowdigger.maven-publish'
-        id 'checkstyle'
+    id 'checkstyle'
     id 'org.owasp.dependencycheck' version '13.0.0'
     id 'org.flowdigger.dependency-check'
     id 'com.github.spotbugs' version '6.1.0'
@@ -14,7 +14,7 @@ configurations {
 }
 
 group = 'org.flowdigger.gradle'
-version = '1.0.2'
+version = '1.1.0'
 
 checkstyle {
     toolVersion = '10.26.1'
@@ -43,7 +43,7 @@ dependencies {
     implementation 'org.jgrapht:jgrapht-core:1.5.2'
     implementation 'org.openpnp:opencv:4.9.0-0'
     implementation 'ai.djl:api:0.33.0'
-    implementation 'org.flowdigger:xir-sax:1.0.1'
+    implementation 'org.flowdigger:xir-sax:1.1.0'
 
     runtimeOnly 'ai.djl.onnxruntime:onnxruntime-engine:0.33.0'
     runtimeOnly 'com.microsoft.onnxruntime:onnxruntime:1.20.0'
