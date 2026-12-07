@@ -146,7 +146,7 @@ class OoXmlToCanonicalTaskTest {
         Path zip = projectDir.toPath().resolve("build/ooxml/canonical/benchmark_docx.zip");
         assertTrue(Files.exists(zip));
         String xir = readCanonicalPayload(zip, ".xir");
-        assertTrue(xir.startsWith("(."));
+        assertTrue(xir.startsWith("(document"));
         assertTrue(xir.contains("(document"));
         assertTrue(xir.contains("Benchmark Document"));
     }
@@ -174,7 +174,7 @@ class OoXmlToCanonicalTaskTest {
         assertFalse(Files.exists(canonicalRoot.resolve("v2-diagrams_docx.zip")));
 
         String xir = Files.readString(xirFile);
-        assertTrue(xir.startsWith("(."));
+        assertTrue(xir.startsWith("(document"));
         assertTrue(xir.contains("(version \"v2\")"));
     }
 
@@ -262,4 +262,3 @@ class OoXmlToCanonicalTaskTest {
         return count;
     }
 }
-
