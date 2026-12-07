@@ -39,14 +39,13 @@ class CanonicalXirSerializerChartTest {
         new CanonicalXirSerializer().write(document, output);
         String xir = output.toString(StandardCharsets.UTF_8);
 
-        assertTrue(xir.startsWith("(."));
+        assertTrue(xir.startsWith("(document"));
         assertTrue(xir.contains("(chart"));
-        assertTrue(xir.contains("source-path \"/xl/charts/chart1.xml\""));
+        assertTrue(xir.contains("source-path=/xl/charts/chart1.xml"));
         assertTrue(xir.contains("(title \"Revenue trend\")"));
         assertTrue(xir.contains("(legend \"Region\")"));
-        assertTrue(xir.contains("role \"x\""));
-        assertTrue(xir.contains("role \"y\""));
+        assertTrue(xir.contains("role=x"));
+        assertTrue(xir.contains("role=y"));
         assertTrue(xir.contains("(name \"NL\")"));
     }
 }
-
