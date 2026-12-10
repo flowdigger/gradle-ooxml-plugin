@@ -2,6 +2,7 @@ package org.flowdigger.gradle.ooxml;
 
 import org.flowdigger.gradle.ooxml.canonical.CanonicalDocument;
 import org.flowdigger.gradle.ooxml.canonical.Diagram;
+import org.flowdigger.xir.XirSerializer;
 
 import java.io.File;
 import java.io.IOException;
@@ -28,6 +29,11 @@ final class CanonicalZipPackageWriter {
     private final CanonicalXirSerializer xirSerializer = new CanonicalXirSerializer();
 
     void write(CanonicalDocument document, File sourceOoxml, Path outputZip, String targetExtension) throws IOException {
+        write(document, sourceOoxml, outputZip, targetExtension, XirSerializer.OutputFormat.BEAUTIFIED);
+    }
+
+    void write(CanonicalDocument document, File sourceOoxml, Path outputZip, String targetExtension,
+               XirSerializer.OutputFormat outputFormat) throws IOException {
         Files.createDirectories(outputZip.getParent());
         Set<String> referencedMediaNames = referencedMediaNames(document);
         Map<String, byte[]> mediaEntries = readMediaEntries(sourceOoxml, referencedMediaNames);
@@ -36,7 +42,7 @@ final class CanonicalZipPackageWriter {
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(outputZip))) {
             zip.putNextEntry(new ZipEntry(canonicalEntry));
             if (".xir".equalsIgnoreCase(targetExtension)) {
-                xirSerializer.write(document, zip);
+                xirSerializer.write(document, zip, outputFormat);
             } else {
                 try {
                     serializer.write(document, zip);
@@ -126,4 +132,3 @@ final class CanonicalZipPackageWriter {
         return slash >= 0 ? path.substring(slash + 1) : path;
     }
 }
-

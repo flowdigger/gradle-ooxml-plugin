@@ -656,6 +656,13 @@ Canonicalisation target extension contract:
 - `targetExtension.set('.xml1')` (default): serialize canonical payload as XML
 - `targetExtension.set('.xir')`: serialize canonical payload as canonical S-expression
 
+For XIR output, `outputFormat.set('compact')` requests compact serialization.
+`outputFormat.set('beautified')` currently falls back to compact with a task warning:
+canonical OOXML can contain significant whitespace and mixed content. This applies
+to both flat files and ZIP entries. An unset property preserves the existing serializer
+behavior. `mavenLocal()` precedes Maven Central when building this plugin and can
+override published dependencies.
+
 Canonical output (same content, two serializations):
 
 <table>

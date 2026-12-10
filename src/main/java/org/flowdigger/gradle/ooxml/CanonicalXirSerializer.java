@@ -23,13 +23,21 @@ final class CanonicalXirSerializer {
     private final CanonicalXmlSerializer xmlSerializer = new CanonicalXmlSerializer();
 
     void write(CanonicalDocument document, Path outputFile) throws IOException {
+        write(document, outputFile, XirSerializer.OutputFormat.BEAUTIFIED);
+    }
+
+    void write(CanonicalDocument document, Path outputFile, XirSerializer.OutputFormat format) throws IOException {
         Files.createDirectories(outputFile.getParent());
         try (OutputStream outputStream = Files.newOutputStream(outputFile)) {
-            write(document, outputStream);
+            write(document, outputStream, format);
         }
     }
 
     void write(CanonicalDocument document, OutputStream outputStream) throws IOException {
+        write(document, outputStream, XirSerializer.OutputFormat.BEAUTIFIED);
+    }
+
+    void write(CanonicalDocument document, OutputStream outputStream, XirSerializer.OutputFormat format) throws IOException {
         final String xml;
         try {
             xml = xmlSerializer.toXml(document);
@@ -51,7 +59,7 @@ final class CanonicalXirSerializer {
             final Writer writer = new OutputStreamWriter(outputStream, StandardCharsets.UTF_8);
             final XirSerializer serializer = new XirSerializer(
                     writer,
-                    XirSerializer.OutputFormat.BEAUTIFIED,
+                    format,
                     XirSerializer.SyntaxMode.CANONICAL);
             reader.setContentHandler(serializer);
             reader.setProperty("http://xml.org/sax/properties/lexical-handler", serializer);
@@ -61,4 +69,3 @@ final class CanonicalXirSerializer {
         }
     }
 }
-

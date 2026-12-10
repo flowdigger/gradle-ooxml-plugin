@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.util.zip.ZipFile;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OoXmlPluginFunctionalTest {
@@ -214,6 +215,44 @@ class OoXmlPluginFunctionalTest {
         assertTrue(zipEntryExists(zip, "canonical.xir"));
     }
 
+    @Test
+    void preservesCanonicalTextWhenBeautifiedIsRequested() throws Exception {
+        Path projectDir = tempDir.resolve("consumer-xir-format");
+        Files.createDirectories(projectDir.resolve("docs"));
+        copyFixture(projectDir.resolve("docs"), "v1-benchmark.docx", "v1-benchmark.docx");
+        Files.writeString(projectDir.resolve("settings.gradle"), "rootProject.name = 'ooxml-format-test'\n");
+        Files.writeString(projectDir.resolve("build.gradle"), """
+                plugins { id 'org.flowdigger.ooxml' }
+                tasks.named('ooxmlToCanonical') {
+                    source(file('docs/v1-benchmark.docx'))
+                    targetExtension.set('.xir')
+                    outputFormat.set(providers.gradleProperty('format'))
+                }
+                tasks.register('flat', org.flowdigger.gradle.ooxml.OoXmlToCanonicalTask) {
+                    source(file('docs/v1-benchmark.docx'))
+                    outputDirectory.set(layout.buildDirectory.dir('flat'))
+                    legacyXmlOutput.set(true)
+                    targetExtension.set('.xir')
+                    outputFormat.set(providers.gradleProperty('format'))
+                }
+                """);
+        GradleRunner runner = GradleRunner.create().withProjectDir(projectDir.toFile()).withPluginClasspath();
+        runner.withArguments("ooxmlToCanonical", "flat", "-Pformat=compact").build();
+        String flat = Files.readString(projectDir.resolve("build/flat/v1-benchmark.xir"));
+        Path zipPath = projectDir.resolve("build/ooxml/canonical/v1-benchmark_docx.zip");
+        String zipped;
+        try (ZipFile zip = new ZipFile(zipPath.toFile())) {
+            zipped = new String(zip.getInputStream(zip.getEntry("canonical.xir")).readAllBytes(), StandardCharsets.UTF_8);
+        }
+        BuildResult result = runner.withArguments("ooxmlToCanonical", "flat", "-Pformat=beautified").build();
+        assertTrue(result.getOutput().contains(":flat: using compact XIR"));
+        assertTrue(result.getOutput().contains(":ooxmlToCanonical: using compact XIR"));
+        assertEquals(flat, Files.readString(projectDir.resolve("build/flat/v1-benchmark.xir")));
+        try (ZipFile zip = new ZipFile(zipPath.toFile())) {
+            assertEquals(zipped, new String(zip.getInputStream(zip.getEntry("canonical.xir")).readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
     private boolean zipEntryExists(Path zipPath, String entryName) throws Exception {
         try (ZipFile zipFile = new ZipFile(zipPath.toFile())) {
             return zipFile.getEntry(entryName) != null;
@@ -231,4 +270,3 @@ class OoXmlPluginFunctionalTest {
         }
     }
 }
-
