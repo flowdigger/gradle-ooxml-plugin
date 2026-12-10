@@ -2,6 +2,7 @@ package org.flowdigger.gradle.ooxml;
 
 import org.flowdigger.gradle.ooxml.recognizer.AssetRecognizer;
 import org.flowdigger.gradle.ooxml.recognizer.RecognizerRegistry;
+import org.flowdigger.xir.XirSerializer;
 import org.gradle.api.DefaultTask;
 import org.gradle.api.GradleException;
 import org.gradle.api.file.ConfigurableFileCollection;
@@ -33,10 +34,6 @@ import java.util.Set;
  */
 @DisableCachingByDefault(because = "Output fan-out depends on input collection shape")
 public abstract class OoXmlToCanonicalTask extends DefaultTask {
-    private final OpenXmlValidator validator = new OpenXmlValidator();
-    private final CanonicalXmlSerializer serializer = new CanonicalXmlSerializer();
-    private final CanonicalXirSerializer xirSerializer = new CanonicalXirSerializer();
-    private final CanonicalZipPackageWriter packageWriter = new CanonicalZipPackageWriter();
 
     @Inject
     public OoXmlToCanonicalTask() {
@@ -65,6 +62,10 @@ public abstract class OoXmlToCanonicalTask extends DefaultTask {
     public abstract Property<String> getTargetExtension();
 
     @Input
+    @Optional
+    public abstract Property<String> getOutputFormat();
+
+    @Input
     public abstract ListProperty<String> getRecognizerClassNames();
 
     /**
@@ -81,31 +82,53 @@ public abstract class OoXmlToCanonicalTask extends DefaultTask {
      */
     @TaskAction
     public void convert() {
+        OpenXmlValidator validator = new OpenXmlValidator();
+        CanonicalXmlSerializer serializer = new CanonicalXmlSerializer();
+        CanonicalXirSerializer xirSerializer = new CanonicalXirSerializer();
+        CanonicalZipPackageWriter packageWriter = new CanonicalZipPackageWriter();
         Path outputRoot = getOutputDirectory().get().getAsFile().toPath();
         Set<File> inputs = InputCollector.resolve(getInputFile(), getSourceFiles());
         OoXmlCanonicalizer canonicalizer = new OoXmlCanonicalizer(buildRegistry());
+        String targetExtension = normalizedTargetExtension();
+        XirSerializer.OutputFormat outputFormat = resolveOutputFormat(targetExtension);
         try {
             Files.createDirectories(outputRoot);
             getLogger().debug("Preparing OOXML to canonical conversion for {} input file(s)", inputs.size());
             for (File input : inputs) {
                 validator.validate(input);
-                String targetExtension = normalizedTargetExtension();
                 Path output = outputRoot.resolve(toOutputName(input, targetExtension));
                 getLogger().debug("Converting '{}' to '{}'", input.getAbsolutePath(), output.toAbsolutePath());
                 var canonical = canonicalizer.canonicalize(input);
                 if (getLegacyXmlOutput().getOrElse(false)) {
                     if (isXirTarget(targetExtension)) {
-                        xirSerializer.write(canonical, output);
+                        xirSerializer.write(canonical, output, outputFormat);
                     } else {
                         serializer.write(canonical, output);
                     }
                 } else {
-                    packageWriter.write(canonical, input, output, targetExtension);
+                    packageWriter.write(canonical, input, output, targetExtension, outputFormat);
                 }
             }
         } catch (Exception e) {
             throw new GradleException("Failed to convert OOXML to canonical XML", e);
         }
+    }
+
+    private XirSerializer.OutputFormat resolveOutputFormat(String targetExtension) {
+        String format = getOutputFormat().getOrNull();
+        if (format == null) {
+            return XirSerializer.OutputFormat.BEAUTIFIED;
+        }
+        if ("compact".equalsIgnoreCase(format.trim())) {
+            return XirSerializer.OutputFormat.COMPACT;
+        }
+        if ("beautified".equalsIgnoreCase(format.trim())) {
+            if (isXirTarget(targetExtension)) {
+                getLogger().warn("{}: using compact XIR; OOXML canonical content can contain significant whitespace.", getPath());
+            }
+            return XirSerializer.OutputFormat.COMPACT;
+        }
+        throw new GradleException("outputFormat must be 'compact' or 'beautified', got: " + format);
     }
 
     private RecognizerRegistry buildRegistry() {
